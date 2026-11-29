@@ -12,7 +12,7 @@
     <string name="tab_wallpaper">Papel de parede</string>
     <string name="tab_home">Tela inicial</string>
     <string name="slots_title">Apps na tela</string>
-    <string name="slots_hint">Quantos atalhos aparecem na tela inicial. Não existe gaveta de apps: só aparece o que você escolher.</string>
+    <string name="slots_hint">Quantos atalhos aparecem na tela inicial, até 20. A partir de 11, eles se dividem em duas colunas de até 10. Não existe gaveta de apps: só aparece o que você escolher.</string>
     <string name="minus">Menos um</string>
     <string name="plus">Mais um</string>
     <string name="clear_title">Limpar atalhos</string>

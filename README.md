@@ -11,7 +11,7 @@ Launcher para Android o mais simples possível: sem ícones e sem gaveta de apps
 - Um pontinho ao lado do nome indica que o app tem notificação. Para isso, é preciso dar acesso às notificações nos ajustes.
 - A engrenagem no canto inferior direito abre os ajustes:
   - **Papel de parede:** Preto, Natureza, Tecnologia, Espaço e Oceano, desenhados em código, sem imagens. Também dá para adicionar fotos suas pelo botão +. Segure uma foto para removê-la.
-  - **Tela inicial:** quantos apps aparecem (de 1 a 10), tamanho da hora e dos nomes, alinhamento à esquerda ou no centro, pontinho de notificação e tela inicial padrão.
+  - **Tela inicial:** quantos apps aparecem (de 1 a 20; acima de 10, em duas colunas), tamanho da hora e dos nomes, alinhamento à esquerda ou no centro, pontinho de notificação e tela inicial padrão.
 
 Funciona do Android 8 (API 26) em diante. Não usa nenhuma biblioteca além do próprio Android.
 

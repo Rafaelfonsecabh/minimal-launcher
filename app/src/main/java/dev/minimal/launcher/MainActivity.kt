@@ -128,16 +128,37 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Monta os espaços: uma coluna até 10 apps; acima disso, duas colunas de até 10. */
     private fun renderSlots() {
         slotsBox.removeAllViews()
         val centered = Prefs.centered(this)
         val nameSp = NAME_SP[Prefs.nameSize(this)]
-        for (i in 0 until Prefs.slotCount(this)) {
+        val count = Prefs.slotCount(this)
+        val twoColumns = count > Prefs.PER_COLUMN
+        val outer = resources.getDimensionPixelSize(R.dimen.slot_margin)
+        val inner = (4 * density).toInt()
+
+        val columns = List(if (twoColumns) 2 else 1) {
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                slotsBox.addView(this)
+            }
+        }
+
+        for (i in 0 until count) {
+            val column = i / Prefs.PER_COLUMN
             val app = Prefs.slot(this, i)?.let { Apps.decode(this, it) }
-            val view = layoutInflater.inflate(R.layout.item_slot, slotsBox, false) as TextView
+            val view = layoutInflater.inflate(R.layout.item_slot, columns[column], false) as TextView
             view.textSize = nameSp
-            (view.layoutParams as LinearLayout.LayoutParams).gravity =
-                if (centered) Gravity.CENTER_HORIZONTAL else Gravity.START
+            (view.layoutParams as LinearLayout.LayoutParams).apply {
+                gravity = if (centered) Gravity.CENTER_HORIZONTAL else Gravity.START
+                // Com duas colunas, a folga entre elas fica menor que a da borda da tela.
+                if (twoColumns) {
+                    marginStart = if (column == 0) outer else inner
+                    marginEnd = if (column == 0) inner else outer
+                }
+            }
             if (app != null) {
                 view.text = labelWithDot(app, centered)
                 view.setOnClickListener { launch(app, it) }
@@ -149,7 +170,7 @@ class MainActivity : Activity() {
                 view.contentDescription = getString(R.string.slot_empty_description, i + 1)
                 view.setOnClickListener { pick(i) }
             }
-            slotsBox.addView(view)
+            columns[column].addView(view)
         }
     }
 

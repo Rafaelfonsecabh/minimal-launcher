@@ -5,7 +5,10 @@ import android.content.Context
 /** Tudo o que o launcher guarda: quantos espaços, o app de cada um e o papel de parede. */
 object Prefs {
     const val MIN_SLOTS = 1
-    const val MAX_SLOTS = 10
+    const val MAX_SLOTS = 20
+
+    /** Quantos apps cabem em cada coluna. Acima disso, abre a segunda coluna. */
+    const val PER_COLUMN = 10
     private const val DEFAULT_SLOTS = 6
 
     private fun sp(c: Context) = c.getSharedPreferences("launcher", Context.MODE_PRIVATE)
