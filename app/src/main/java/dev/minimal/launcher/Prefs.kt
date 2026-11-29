@@ -1,0 +1,38 @@
+package dev.minimal.launcher
+
+import android.content.Context
+
+/** Tudo o que o launcher guarda: quantos espaços, o app de cada um e o papel de parede. */
+object Prefs {
+    const val MIN_SLOTS = 1
+    const val MAX_SLOTS = 10
+    private const val DEFAULT_SLOTS = 6
+
+    private fun sp(c: Context) = c.getSharedPreferences("launcher", Context.MODE_PRIVATE)
+
+    fun slotCount(c: Context) = sp(c).getInt("slot_count", DEFAULT_SLOTS).coerceIn(MIN_SLOTS, MAX_SLOTS)
+    fun setSlotCount(c: Context, n: Int) =
+        sp(c).edit().putInt("slot_count", n.coerceIn(MIN_SLOTS, MAX_SLOTS)).apply()
+
+    /** O app de um espaço, codificado por [Apps.encode], ou null se o espaço está em "config". */
+    fun slot(c: Context, i: Int): String? = sp(c).getString("slot_$i", null)
+    fun setSlot(c: Context, i: Int, value: String?) = sp(c).edit().apply {
+        if (value == null) remove("slot_$i") else putString("slot_$i", value)
+    }.apply()
+
+    fun clearSlots(c: Context) = sp(c).edit().apply {
+        for (i in 0 until MAX_SLOTS) remove("slot_$i")
+    }.apply()
+
+    fun wallpaper(c: Context) = Wallpaper.fromId(sp(c).getString("wallpaper", null))
+    fun setWallpaper(c: Context, w: Wallpaper) = sp(c).edit().putString("wallpaper", w.id).apply()
+
+    /** Tamanho da hora e dos nomes: 0 = pequeno, 1 = médio, 2 = grande. */
+    fun clockSize(c: Context) = sp(c).getInt("clock_size", 1).coerceIn(0, 2)
+    fun setClockSize(c: Context, v: Int) = sp(c).edit().putInt("clock_size", v).apply()
+    fun nameSize(c: Context) = sp(c).getInt("name_size", 1).coerceIn(0, 2)
+    fun setNameSize(c: Context, v: Int) = sp(c).edit().putInt("name_size", v).apply()
+
+    fun centered(c: Context) = sp(c).getBoolean("centered", false)
+    fun setCentered(c: Context, v: Boolean) = sp(c).edit().putBoolean("centered", v).apply()
+}

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Minimal</string>
+    <string name="slot_empty">config</string>
+    <string name="slot_empty_description">Configurar espaço %1$d</string>
+    <string name="settings">Ajustes</string>
+    <string name="back">Voltar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="picker_choose">Escolha o app</string>
+    <string name="picker_change">Trocar app</string>
+    <string name="picker_clear">Tirar %1$s deste espaço</string>
+    <string name="tab_wallpaper">Papel de parede</string>
+    <string name="tab_home">Tela inicial</string>
+    <string name="slots_title">Apps na tela</string>
+    <string name="slots_hint">Quantos atalhos aparecem na tela inicial. Não existe gaveta de apps: só aparece o que você escolher.</string>
+    <string name="minus">Menos um</string>
+    <string name="plus">Mais um</string>
+    <string name="clear_title">Limpar atalhos</string>
+    <string name="clear_hint">Volta todos os espaços para “config”.</string>
+    <string name="cleared">Atalhos limpos</string>
+    <string name="default_title">Tela inicial padrão</string>
+    <string name="default_hint">Abre os ajustes do Android para escolher o Minimal.</string>
+    <string name="minus_sign">−</string>
+    <string name="plus_sign">+</string>
+    <string name="clock_size">Tamanho da hora</string>
+    <string name="name_size">Tamanho dos nomes</string>
+    <string name="alignment">Alinhamento</string>
+    <string name="size_small">Pequeno</string>
+    <string name="size_medium">Médio</string>
+    <string name="size_large">Grande</string>
+    <string name="align_left">Esquerda</string>
+    <string name="align_center">Centro</string>
+    <string name="dots_title">Pontinho de notificação</string>
+    <string name="dots_on">Ativado. Um pontinho aparece ao lado do app que tem notificação.</string>
+    <string name="dots_off">Desativado. Toque para permitir o acesso às notificações. Se o Android disser que é uma configuração restrita, vá em Informações do app do Minimal, toque em ⋮ e escolha “Permitir configurações restritas”.</string>
+    <string name="dots_service">Pontinhos de notificação</string>
+    <string name="gestures_title">Gestos</string>
+    <string name="gestures_hint">Deslize para a direita para abrir o telefone e para a esquerda para abrir a câmera. Comece o gesto longe da borda da tela, que o Android usa para “Voltar”.</string>
+</resources>

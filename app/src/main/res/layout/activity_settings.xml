@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/panel"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:paddingStart="8dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="8dp">
+
+        <ImageButton
+            android:id="@+id/back"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_back"
+            android:tint="@color/fg" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:text="@string/settings"
+            android:textColor="@color/fg"
+            android:textSize="22sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="20dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="16dp">
+
+        <TextView
+            android:id="@+id/tab_wall"
+            style="@style/Tab"
+            android:layout_marginEnd="4dp"
+            android:text="@string/tab_wallpaper" />
+
+        <TextView
+            android:id="@+id/tab_home"
+            style="@style/Tab"
+            android:layout_marginStart="4dp"
+            android:text="@string/tab_home" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <!-- Aba: papel de parede (miniaturas criadas em código) -->
+            <LinearLayout
+                android:id="@+id/pane_wall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="15dp"
+                android:paddingEnd="15dp">
+
+                <LinearLayout
+                    android:id="@+id/wall_grid"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
+            <!-- Aba: tela inicial -->
+            <LinearLayout
+                android:id="@+id/pane_home"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/SettingTitle"
+                    android:text="@string/slots_title" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="@string/slots_hint" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="20dp"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/minus"
+                        style="@style/StepperButton"
+                        android:contentDescription="@string/minus"
+                        android:text="@string/minus_sign" />
+
+                    <TextView
+                        android:id="@+id/count"
+                        android:layout_width="72dp"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-thin"
+                        android:gravity="center"
+                        android:textColor="@color/fg"
+                        android:textSize="44sp" />
+
+                    <TextView
+                        android:id="@+id/plus"
+                        style="@style/StepperButton"
+                        android:contentDescription="@string/plus"
+                        android:text="@string/plus_sign" />
+                </LinearLayout>
+
+                <View style="@style/Divider" />
+
+                <TextView
+                    style="@style/SettingTitle"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/clock_size" />
+
+                <LinearLayout
+                    android:id="@+id/seg_clock"
+                    style="@style/Segmented" />
+
+                <TextView
+                    style="@style/SettingTitle"
+                    android:text="@string/name_size" />
+
+                <LinearLayout
+                    android:id="@+id/seg_names"
+                    style="@style/Segmented" />
+
+                <TextView
+                    style="@style/SettingTitle"
+                    android:text="@string/alignment" />
+
+                <LinearLayout
+                    android:id="@+id/seg_align"
+                    style="@style/Segmented"
+                    android:layout_marginBottom="20dp" />
+
+                <View style="@style/Divider" />
+
+                <LinearLayout
+                    android:id="@+id/notif_row"
+                    style="@style/SettingRow">
+
+                    <TextView
+                        style="@style/SettingTitle"
+                        android:layout_marginTop="0dp"
+                        android:text="@string/dots_title" />
+
+                    <TextView
+                        android:id="@+id/notif_status"
+                        style="@style/SettingHint" />
+                </LinearLayout>
+
+                <View style="@style/Divider" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingTop="16dp"
+                    android:paddingBottom="16dp">
+
+                    <TextView
+                        style="@style/SettingTitle"
+                        android:layout_marginTop="0dp"
+                        android:text="@string/gestures_title" />
+
+                    <TextView
+                        style="@style/SettingHint"
+                        android:text="@string/gestures_hint" />
+                </LinearLayout>
+
+                <View style="@style/Divider" />
+
+                <LinearLayout
+                    android:id="@+id/clear_all"
+                    style="@style/SettingRow">
+
+                    <TextView
+                        style="@style/SettingTitle"
+                        android:layout_marginTop="0dp"
+                        android:text="@string/clear_title" />
+
+                    <TextView
+                        style="@style/SettingHint"
+                        android:text="@string/clear_hint" />
+                </LinearLayout>
+
+                <View style="@style/Divider" />
+
+                <LinearLayout
+                    android:id="@+id/default_home"
+                    style="@style/SettingRow">
+
+                    <TextView
+                        style="@style/SettingTitle"
+                        android:layout_marginTop="0dp"
+                        android:text="@string/default_title" />
+
+                    <TextView
+                        style="@style/SettingHint"
+                        android:text="@string/default_hint" />
+                </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
+    </ScrollView>
+</LinearLayout>
