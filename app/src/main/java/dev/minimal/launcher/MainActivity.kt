@@ -134,9 +134,10 @@ class MainActivity : Activity() {
         val nameSp = NAME_SP[Prefs.nameSize(this)]
         for (i in 0 until Prefs.slotCount(this)) {
             val app = Prefs.slot(this, i)?.let { Apps.decode(this, it) }
-            val view = layoutInflater.inflate(R.layout.item_app, slotsBox, false) as TextView
+            val view = layoutInflater.inflate(R.layout.item_slot, slotsBox, false) as TextView
             view.textSize = nameSp
-            view.gravity = (if (centered) Gravity.CENTER_HORIZONTAL else Gravity.START) or Gravity.CENTER_VERTICAL
+            (view.layoutParams as LinearLayout.LayoutParams).gravity =
+                if (centered) Gravity.CENTER_HORIZONTAL else Gravity.START
             if (app != null) {
                 view.text = labelWithDot(app, centered)
                 view.setOnClickListener { launch(app, it) }

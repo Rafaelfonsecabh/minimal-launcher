@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nome na tela inicial: a área de toque é só o nome, com uma folga para o dedo. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/OnWallpaper"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/slot_margin"
+    android:layout_marginEnd="@dimen/slot_margin"
+    android:background="@drawable/bg_name"
+    android:ellipsize="end"
+    android:fontFamily="sans-serif-light"
+    android:maxLines="1"
+    android:paddingStart="@dimen/slot_pad"
+    android:paddingTop="10dp"
+    android:paddingEnd="@dimen/slot_pad"
+    android:paddingBottom="10dp"
+    android:textSize="22sp" />

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="gutter">32dp</dimen>
+    <!-- slot_margin + slot_pad = gutter, para o nome alinhar com a hora. -->
+    <dimen name="slot_margin">22dp</dimen>
+    <dimen name="slot_pad">10dp</dimen>
 </resources>
