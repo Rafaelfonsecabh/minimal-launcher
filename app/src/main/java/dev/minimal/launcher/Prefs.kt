@@ -39,4 +39,32 @@ object Prefs {
 
     fun centered(c: Context) = sp(c).getBoolean("centered", false)
     fun setCentered(c: Context, v: Boolean) = sp(c).edit().putBoolean("centered", v).apply()
+
+    /** Troca o conteúdo de dois espaços (usado ao arrastar um nome para outro lugar). */
+    fun swapSlots(c: Context, a: Int, b: Int) {
+        val va = slot(c, a)
+        val vb = slot(c, b)
+        setSlot(c, a, vb)
+        setSlot(c, b, va)
+    }
+
+    /** Nome escolhido pelo usuário para um app ([key] = [Apps.encode]). Null = nome original. */
+    fun customLabel(c: Context, key: String): String? = sp(c).getString("label_$key", null)
+    fun setCustomLabel(c: Context, key: String, label: String?) = sp(c).edit().apply {
+        if (label.isNullOrBlank()) remove("label_$key") else putString("label_$key", label.trim())
+    }.apply()
+
+    // Linha de informações embaixo da data.
+    fun showBattery(c: Context) = sp(c).getBoolean("show_battery", false)
+    fun setShowBattery(c: Context, v: Boolean) = sp(c).edit().putBoolean("show_battery", v).apply()
+    fun showAlarm(c: Context) = sp(c).getBoolean("show_alarm", false)
+    fun setShowAlarm(c: Context, v: Boolean) = sp(c).edit().putBoolean("show_alarm", v).apply()
+    fun showEvent(c: Context) = sp(c).getBoolean("show_event", false)
+    fun setShowEvent(c: Context, v: Boolean) = sp(c).edit().putBoolean("show_event", v).apply()
+
+    fun hideStatusBar(c: Context) = sp(c).getBoolean("hide_status_bar", false)
+    fun setHideStatusBar(c: Context, v: Boolean) = sp(c).edit().putBoolean("hide_status_bar", v).apply()
+
+    fun haptics(c: Context) = sp(c).getBoolean("haptics", true)
+    fun setHaptics(c: Context, v: Boolean) = sp(c).edit().putBoolean("haptics", v).apply()
 }

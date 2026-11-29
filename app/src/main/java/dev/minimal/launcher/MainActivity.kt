@@ -2,10 +2,16 @@ package dev.minimal.launcher
 
 import android.app.Activity
 import android.app.ActivityOptions
+import android.app.AlarmManager
+import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.LauncherApps
 import android.graphics.Rect
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -18,12 +24,14 @@ import android.provider.MediaStore
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.format.DateFormat
+import android.view.DragEvent
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
-import android.view.WindowInsets
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
@@ -33,20 +41,27 @@ import kotlin.math.abs
 
 /**
  * Tela inicial: hora, data e os espaços de atalho. Não há gaveta de apps.
- * Espaço vazio mostra "config"; tocar nele escolhe o app. Segurar um app troca ou remove.
- * Deslizar para a direita abre o telefone; para a esquerda, a câmera.
+ * - Espaço vazio mostra "config"; tocar nele escolhe o app.
+ * - Segurar um nome e arrastar muda a ordem; segurar e soltar abre trocar/renomear/tirar.
+ * - Deslizar para a direita abre o telefone, para a esquerda a câmera e para baixo a busca.
  */
 class MainActivity : Activity() {
 
     private lateinit var launcherApps: LauncherApps
     private lateinit var root: View
+    private lateinit var scroll: ScrollView
     private lateinit var slotsBox: LinearLayout
-    private var shownWallpaper: String? = null
     private lateinit var clock: TextClock
     private lateinit var date: TextClock
+    private lateinit var info: LinearLayout
+    private lateinit var batteryView: TextView
+    private lateinit var alarmView: TextView
+    private lateinit var eventView: TextView
+    private var shownWallpaper: String? = null
+    private var haptics = true
     private val density by lazy { resources.displayMetrics.density }
 
-    // Gesto de deslizar na horizontal.
+    // Gestos de deslizar.
     private var downX = 0f
     private var downY = 0f
     private var velocity: VelocityTracker? = null
@@ -59,16 +74,29 @@ class MainActivity : Activity() {
         override fun onPackagesUnavailable(p: Array<out String>, user: UserHandle, replacing: Boolean) = renderSlots()
     }
 
+    /** Atualiza bateria, alarme e compromisso enquanto a tela inicial está visível. */
+    private val infoReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = updateInfo()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_main)
         launcherApps = getSystemService(LauncherApps::class.java)
 
         root = findViewById(R.id.root)
+        scroll = findViewById(R.id.slots_scroll)
         slotsBox = findViewById(R.id.slots)
+        info = findViewById(R.id.info)
+        batteryView = findViewById(R.id.info_battery)
+        alarmView = findViewById(R.id.info_alarm)
+        eventView = findViewById(R.id.info_event)
         root.applySystemBarPadding()
 
         setupClock()
+        batteryView.setOnClickListener { open(Intent(Intent.ACTION_POWER_USAGE_SUMMARY)) }
+        alarmView.setOnClickListener { openClock() }
         findViewById<View>(R.id.settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -87,14 +115,40 @@ class MainActivity : Activity() {
             root.background = wallpaperDrawable(this, wallpaper)
             shownWallpaper = wallpaper
         }
+        haptics = Prefs.haptics(this)
+        setStatusBarHidden(Prefs.hideStatusBar(this))
         applyAppearance()
         renderSlots()
+        updateInfo()
         NotificationDots.listener = { renderSlots() }
+
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_BATTERY_CHANGED)
+            addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(infoReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(infoReceiver, filter)
+        }
     }
 
     override fun onPause() {
         NotificationDots.listener = null
+        try {
+            unregisterReceiver(infoReceiver)
+        } catch (_: IllegalArgumentException) {
+        }
         super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // Alguns aparelhos mostram a barra de novo depois de um diálogo ou da cortina de notificações.
+        if (hasFocus) setStatusBarHidden(Prefs.hideStatusBar(this))
     }
 
     override fun onDestroy() {
@@ -122,10 +176,28 @@ class MainActivity : Activity() {
         clock.textSize = CLOCK_SP[size]
         date.textSize = DATE_SP[size]
         val gravity = if (Prefs.centered(this)) Gravity.CENTER_HORIZONTAL else Gravity.START
-        for (v in listOf(clock, date)) {
+        for (v in listOf(clock, date, info)) {
             (v.layoutParams as LinearLayout.LayoutParams).gravity = gravity
             v.requestLayout()
         }
+        info.gravity = gravity
+        (alarmView.parent as LinearLayout).gravity = gravity
+        eventView.gravity = gravity
+    }
+
+    /** Linha discreta embaixo da data: bateria, próximo alarme e próximo compromisso. */
+    private fun updateInfo() {
+        val battery = if (Prefs.showBattery(this)) HomeInfo.battery(this) else null
+        val alarm = if (Prefs.showAlarm(this)) HomeInfo.alarm(this) else null
+        val event = if (Prefs.showEvent(this)) HomeInfo.event(this) else null
+
+        batteryView.text = battery
+        batteryView.visibility = if (battery != null) View.VISIBLE else View.GONE
+        alarmView.text = if (battery != null && alarm != null) "  ·  $alarm" else alarm
+        alarmView.visibility = if (alarm != null) View.VISIBLE else View.GONE
+        eventView.text = event?.text
+        eventView.visibility = if (event != null) View.VISIBLE else View.GONE
+        eventView.setOnClickListener { event?.let { open(it.intent()) } }
     }
 
     /** Monta os espaços: uma coluna até 10 apps; acima disso, duas colunas de até 10. */
@@ -151,6 +223,7 @@ class MainActivity : Activity() {
             val app = Prefs.slot(this, i)?.let { Apps.decode(this, it) }
             val view = layoutInflater.inflate(R.layout.item_slot, columns[column], false) as TextView
             view.textSize = nameSp
+            view.isHapticFeedbackEnabled = haptics
             (view.layoutParams as LinearLayout.LayoutParams).apply {
                 gravity = if (centered) Gravity.CENTER_HORIZONTAL else Gravity.START
                 // Com duas colunas, a folga entre elas fica menor que a da borda da tela.
@@ -161,8 +234,11 @@ class MainActivity : Activity() {
             }
             if (app != null) {
                 view.text = labelWithDot(app, centered)
-                view.setOnClickListener { launch(app, it) }
-                view.setOnLongClickListener { pick(i); true }
+                view.setOnClickListener {
+                    tick(it)
+                    launch(app, it)
+                }
+                view.setOnLongClickListener { startSlotDrag(it, i) }
             } else {
                 view.text = getString(R.string.slot_empty)
                 view.setTextColor(getColor(R.color.muted))
@@ -170,13 +246,74 @@ class MainActivity : Activity() {
                 view.contentDescription = getString(R.string.slot_empty_description, i + 1)
                 view.setOnClickListener { pick(i) }
             }
+            // Todo espaço, vazio ou não, aceita receber um nome arrastado.
+            view.setOnDragListener(SlotDropListener(i))
             columns[column].addView(view)
         }
     }
 
-    /** Nome do app com um pontinho ao lado quando ele tem notificação. */
+    // ---------- Arrastar para reorganizar ----------
+
+    private fun startSlotDrag(view: View, index: Int): Boolean {
+        val started = view.startDragAndDrop(
+            ClipData.newPlainText("slot", index.toString()),
+            View.DragShadowBuilder(view),
+            index,
+            0,
+        )
+        if (started) view.alpha = 0.3f else pick(index)
+        return true
+    }
+
+    private inner class SlotDropListener(private val index: Int) : View.OnDragListener {
+        override fun onDrag(target: View, event: DragEvent): Boolean {
+            val from = event.localState as? Int ?: return false
+            when (event.action) {
+                DragEvent.ACTION_DRAG_STARTED -> return true
+                DragEvent.ACTION_DRAG_ENTERED -> if (index != from) target.background = dropHighlight()
+                DragEvent.ACTION_DRAG_EXITED -> target.setBackgroundResource(R.drawable.bg_name)
+                DragEvent.ACTION_DROP -> {
+                    target.setBackgroundResource(R.drawable.bg_name)
+                    if (index == from) {
+                        // Segurou e soltou no mesmo lugar: trocar, renomear ou tirar.
+                        pick(from)
+                    } else {
+                        Prefs.swapSlots(this@MainActivity, from, index)
+                        confirm(target)
+                        slotsBox.post { renderSlots() }
+                    }
+                }
+                DragEvent.ACTION_DRAG_ENDED -> {
+                    target.alpha = 1f
+                    target.setBackgroundResource(R.drawable.bg_name)
+                }
+            }
+            return true
+        }
+    }
+
+    private fun dropHighlight() = GradientDrawable().apply {
+        cornerRadius = 10 * density
+        setColor(0x2EFFFFFF)
+    }
+
+    // ---------- Vibração ----------
+
+    private fun tick(view: View) {
+        if (haptics) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+    }
+
+    private fun confirm(view: View) {
+        if (!haptics) return
+        view.performHapticFeedback(
+            if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+        )
+    }
+
+    /** Nome do app (ou o nome escolhido pelo usuário) com um pontinho quando há notificação. */
     private fun labelWithDot(app: AppEntry, centered: Boolean): CharSequence {
-        if (!NotificationDots.has(app.component.packageName, app.user)) return app.label
+        val label = Prefs.customLabel(this, Apps.encode(this, app)) ?: app.label
+        if (!NotificationDots.has(app.component.packageName, app.user)) return label
         val diameter = 6 * density
         val gap = 10 * density
         val text = SpannableStringBuilder()
@@ -184,10 +321,12 @@ class MainActivity : Activity() {
         if (centered) {
             text.append(" ", DotSpan(diameter, gap, visible = false), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
-        text.append(app.label)
+        text.append(label)
         text.append(" ", DotSpan(diameter, gap), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return text
     }
+
+    // ---------- Gestos de deslizar ----------
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
@@ -205,15 +344,16 @@ class MainActivity : Activity() {
                     tracker.addMovement(ev)
                     tracker.computeCurrentVelocity(1000)
                     val vx = tracker.xVelocity
+                    val vy = tracker.yVelocity
                     tracker.recycle()
-                    val dx = ev.rawX - downX
-                    val dy = ev.rawY - downY
-                    if (abs(dx) > 80 * density && abs(dx) > 2 * abs(dy) && abs(vx) > 300 * density) {
+                    val gesture = detectSwipe(ev.rawX - downX, ev.rawY - downY, vx, vy)
+                    if (gesture != null) {
                         // Cancela o toque para o nome embaixo do dedo não abrir junto.
                         val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
                         super.dispatchTouchEvent(cancel)
                         cancel.recycle()
-                        if (dx > 0) openPhone() else openCamera()
+                        tick(root)
+                        gesture()
                         return true
                     }
                 }
@@ -226,15 +366,39 @@ class MainActivity : Activity() {
         return super.dispatchTouchEvent(ev)
     }
 
-    private fun openPhone() = open(
-        Intent(Intent.ACTION_DIAL),
-        ActivityOptions.makeCustomAnimation(this, R.anim.slide_in_left, R.anim.slide_out_right),
-    )
+    private fun detectSwipe(dx: Float, dy: Float, vx: Float, vy: Float): (() -> Unit)? {
+        val minDistance = 80 * density
+        val minSpeed = 300 * density
+        if (abs(dx) > minDistance && abs(dx) > 2 * abs(dy) && abs(vx) > minSpeed) {
+            return if (dx > 0) ::openPhone else ::openCamera
+        }
+        // Para baixo só conta com a lista no topo, para não brigar com a rolagem.
+        if (dy > minDistance && dy > 2 * abs(dx) && vy > minSpeed && !scroll.canScrollVertically(-1)) {
+            return ::openSearch
+        }
+        return null
+    }
 
-    private fun openCamera() = open(
-        Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
-        ActivityOptions.makeCustomAnimation(this, R.anim.slide_in_right, R.anim.slide_out_left),
-    )
+    private fun openPhone() {
+        open(
+            Intent(Intent.ACTION_DIAL),
+            ActivityOptions.makeCustomAnimation(this, R.anim.slide_in_left, R.anim.slide_out_right),
+        )
+    }
+
+    private fun openCamera() {
+        open(
+            Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
+            ActivityOptions.makeCustomAnimation(this, R.anim.slide_in_right, R.anim.slide_out_left),
+        )
+    }
+
+    private fun openSearch() {
+        startActivity(
+            Intent(this, SearchActivity::class.java),
+            ActivityOptions.makeCustomAnimation(this, R.anim.slide_in_top, android.R.anim.fade_out).toBundle(),
+        )
+    }
 
     /** Alarmes; se o aparelho não atender, abre direto o app de relógio conhecido. */
     private fun openClock() {
@@ -292,18 +456,3 @@ private val CLOCK_PACKAGES = listOf(
 private val CLOCK_SP = floatArrayOf(56f, 72f, 96f)
 private val DATE_SP = floatArrayOf(15f, 18f, 21f)
 private val NAME_SP = floatArrayOf(18f, 22f, 28f)
-
-/** Afasta o conteúdo da barra de status e da barra de navegação (tela de ponta a ponta). */
-fun View.applySystemBarPadding() {
-    val base = Rect(paddingLeft, paddingTop, paddingRight, paddingBottom)
-    setOnApplyWindowInsetsListener { v, insets ->
-        val bars = if (Build.VERSION.SDK_INT >= 30) {
-            insets.getInsets(WindowInsets.Type.systemBars()).let { Rect(it.left, it.top, it.right, it.bottom) }
-        } else {
-            @Suppress("DEPRECATION")
-            Rect(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
-        }
-        v.setPadding(base.left + bars.left, base.top + bars.top, base.right + bars.right, base.bottom + bars.bottom)
-        insets
-    }
-}

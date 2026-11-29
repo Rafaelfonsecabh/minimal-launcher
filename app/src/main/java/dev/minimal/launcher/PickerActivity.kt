@@ -1,10 +1,13 @@
 package dev.minimal.launcher
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.BaseAdapter
 import android.widget.ListView
 import android.widget.TextView
@@ -21,6 +24,7 @@ class PickerActivity : Activity() {
         val slot = intent.getIntExtra(EXTRA_SLOT, -1)
         if (slot !in 0 until Prefs.MAX_SLOTS) { finish(); return }
 
+        enableEdgeToEdge()
         setContentView(R.layout.activity_picker)
         findViewById<View>(R.id.picker_root).applySystemBarPadding()
         findViewById<View>(R.id.cancel).setOnClickListener { finish() }
@@ -34,6 +38,13 @@ class PickerActivity : Activity() {
 
         val list = findViewById<ListView>(R.id.list)
         if (current != null) {
+            val rename = layoutInflater.inflate(R.layout.item_app, list, false) as TextView
+            rename.text = getString(R.string.picker_rename)
+            rename.textSize = 16f
+            rename.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL))
+            rename.setOnClickListener { askRename(current) }
+            list.addHeaderView(rename, null, false)
+
             val clear = layoutInflater.inflate(R.layout.item_app, list, false) as TextView
             clear.text = getString(R.string.picker_clear, current.label)
             clear.setTextColor(getColor(R.color.danger))
@@ -60,5 +71,33 @@ class PickerActivity : Activity() {
             Prefs.setSlot(this, slot, Apps.encode(this, app))
             finish()
         }
+    }
+
+    /** Nome que aparece na tela inicial. Vazio volta ao nome original do app. */
+    private fun askRename(app: AppEntry) {
+        val key = Apps.encode(this, app)
+        val dp = resources.displayMetrics.density
+        val input = EditText(this).apply {
+            setText(Prefs.customLabel(this@PickerActivity, key) ?: app.label)
+            setSelection(text.length)
+            hint = getString(R.string.rename_hint)
+            setSingleLine()
+        }
+        val box = FrameLayout(this).apply {
+            val pad = (20 * dp).toInt()
+            setPadding(pad, (8 * dp).toInt(), pad, 0)
+            addView(input)
+        }
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.rename_title)
+            .setView(box)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val value = input.text.toString().trim()
+                Prefs.setCustomLabel(this, key, value.takeIf { it.isNotEmpty() && it != app.label })
+                finish()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+        input.requestFocus()
     }
 }

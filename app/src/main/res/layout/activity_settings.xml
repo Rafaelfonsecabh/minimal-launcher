@@ -164,6 +164,15 @@
 
                 <View style="@style/Divider" />
 
+                <!-- Interruptores (criados em código): informações embaixo da data e tela. -->
+                <LinearLayout
+                    android:id="@+id/toggles"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <View style="@style/Divider" />
+
                 <LinearLayout
                     android:id="@+id/notif_row"
                     style="@style/SettingRow">

@@ -3,6 +3,8 @@
 
     <!-- Exigida pelos apps de relógio para abrir a tela de alarmes. É concedida na instalação. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- Só se o usuário ligar "Próximo compromisso" nos ajustes. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <!-- Necessário no Android 11+ para enxergar os apps instalados. -->
     <queries>
@@ -43,6 +45,12 @@
         <activity
             android:name=".SettingsActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".SearchActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
         <!-- Só para saber quais apps têm notificação (pontinho ao lado do nome). -->
         <service
             android:name=".NotificationDotService"

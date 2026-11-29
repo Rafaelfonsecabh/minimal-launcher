@@ -35,7 +35,7 @@
     <string name="dots_off">Desativado. Toque para permitir o acesso às notificações. Se o Android disser que é uma configuração restrita, vá em Informações do app do Minimal, toque em ⋮ e escolha “Permitir configurações restritas”.</string>
     <string name="dots_service">Pontinhos de notificação</string>
     <string name="gestures_title">Gestos</string>
-    <string name="gestures_hint">Deslize para a direita para abrir o telefone e para a esquerda para abrir a câmera. Comece o gesto longe da borda da tela, que o Android usa para “Voltar”.</string>
+    <string name="gestures_hint">Deslize para a direita para abrir o telefone, para a esquerda para abrir a câmera e para baixo para buscar um app. Segure um nome e arraste para mudar a ordem; segure e solte para trocar, renomear ou tirar. Comece os gestos longe das bordas da tela, que o Android usa para “Voltar”.</string>
     <string name="no_clock">Nenhum app de relógio encontrado</string>
     <string name="no_calendar">Nenhum app de calendário encontrado</string>
     <string name="add_photo">Adicionar</string>
@@ -45,4 +45,28 @@
     <string name="photo_error">Não deu para abrir essa imagem. Tente outra.</string>
     <string name="photo_remove_question">Remover esta foto dos papéis de parede?</string>
     <string name="photo_remove">Remover</string>
+    <string name="battery">%1$d%%</string>
+    <string name="battery_charging">%1$d%%, carregando</string>
+    <string name="alarm_at">Alarme %1$s</string>
+    <string name="tomorrow_at">amanhã %1$s</string>
+    <string name="event_untitled">Compromisso</string>
+    <string name="picker_rename">Renomear</string>
+    <string name="rename_title">Nome na tela</string>
+    <string name="rename_hint">Deixe vazio para voltar ao nome original</string>
+    <string name="save">Salvar</string>
+    <string name="search_hint">Buscar app</string>
+    <string name="search_empty">Nenhum app com esse nome</string>
+    <string name="section_info">Embaixo da data</string>
+    <string name="section_screen">Tela</string>
+    <string name="toggle_battery">Bateria</string>
+    <string name="toggle_battery_hint">Mostra a porcentagem da bateria.</string>
+    <string name="toggle_alarm">Próximo alarme</string>
+    <string name="toggle_alarm_hint">Mostra o horário do próximo alarme.</string>
+    <string name="toggle_event">Próximo compromisso</string>
+    <string name="toggle_event_hint">Mostra o próximo evento da agenda de hoje ou amanhã. Pede acesso ao calendário.</string>
+    <string name="calendar_denied">Sem acesso ao calendário, o compromisso não aparece.</string>
+    <string name="toggle_statusbar">Esconder barra de status</string>
+    <string name="toggle_statusbar_hint">Tela limpa. Deslize do topo para ver a barra por um instante.</string>
+    <string name="toggle_haptics">Vibração ao tocar</string>
+    <string name="toggle_haptics_hint">Uma vibração leve ao abrir um app, segurar um nome e usar os gestos.</string>
 </resources>

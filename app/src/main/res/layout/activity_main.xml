@@ -33,13 +33,48 @@
             android:layout_marginStart="@dimen/gutter"
             android:layout_marginEnd="@dimen/gutter"
             android:layout_marginTop="4dp"
-            android:layout_marginBottom="36dp"
             android:background="?android:attr/selectableItemBackground"
             android:fontFamily="sans-serif-light"
             android:textColor="@color/muted"
             android:textSize="18sp" />
 
+        <!-- Linha discreta: bateria · alarme, e o próximo compromisso embaixo. -->
+        <LinearLayout
+            android:id="@+id/info"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/gutter"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="@dimen/gutter"
+            android:layout_marginBottom="32dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/info_battery"
+                    style="@style/InfoText"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/info_alarm"
+                    style="@style/InfoText"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/info_event"
+                style="@style/InfoText"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:visibility="gone" />
+        </LinearLayout>
+
         <ScrollView
+            android:id="@+id/slots_scroll"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"

@@ -2,6 +2,8 @@ package dev.minimal.launcher
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -18,6 +20,7 @@ import android.view.View
 import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
@@ -26,6 +29,7 @@ class SettingsActivity : Activity() {
 
     private companion object {
         const val REQUEST_IMAGE = 1
+        const val REQUEST_CALENDAR = 2
     }
 
     private val dp by lazy { resources.displayMetrics.density }
@@ -39,9 +43,11 @@ class SettingsActivity : Activity() {
     private class Tile(val id: String?, val label: String)
 
     private lateinit var notifStatus: TextView
+    private var eventSwitch: Switch? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_settings)
         findViewById<View>(R.id.settings_root).applySystemBarPadding()
         findViewById<View>(R.id.back).setOnClickListener { finish() }
@@ -202,6 +208,99 @@ class SettingsActivity : Activity() {
         Toast.makeText(this, R.string.photo_error, Toast.LENGTH_SHORT).show()
     }
 
+    // ---------- Interruptores ----------
+
+    private fun setupToggles() {
+        val box = findViewById<LinearLayout>(R.id.toggles)
+        sectionLabel(box, R.string.section_info)
+        switchRow(box, R.string.toggle_battery, R.string.toggle_battery_hint, Prefs.showBattery(this)) { on, _ ->
+            Prefs.setShowBattery(this, on)
+        }
+        switchRow(box, R.string.toggle_alarm, R.string.toggle_alarm_hint, Prefs.showAlarm(this)) { on, _ ->
+            Prefs.setShowAlarm(this, on)
+        }
+        val calendarGranted = checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+        eventSwitch = switchRow(
+            box, R.string.toggle_event, R.string.toggle_event_hint, Prefs.showEvent(this) && calendarGranted,
+        ) { on, sw ->
+            if (on && checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+                sw.isChecked = false
+                requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), REQUEST_CALENDAR)
+            } else {
+                Prefs.setShowEvent(this, on)
+            }
+        }
+        sectionLabel(box, R.string.section_screen)
+        switchRow(box, R.string.toggle_statusbar, R.string.toggle_statusbar_hint, Prefs.hideStatusBar(this)) { on, _ ->
+            Prefs.setHideStatusBar(this, on)
+        }
+        switchRow(box, R.string.toggle_haptics, R.string.toggle_haptics_hint, Prefs.haptics(this)) { on, sw ->
+            Prefs.setHaptics(this, on)
+            if (on) sw.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_CALENDAR) return
+        val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+        Prefs.setShowEvent(this, granted)
+        eventSwitch?.isChecked = granted
+        if (!granted) Toast.makeText(this, R.string.calendar_denied, Toast.LENGTH_LONG).show()
+    }
+
+    private fun sectionLabel(box: LinearLayout, text: Int) {
+        box.addView(TextView(this).apply {
+            setText(text)
+            setTextColor(getColor(R.color.muted))
+            textSize = 12f
+            letterSpacing = 0.08f
+            isAllCaps = true
+            setPadding(0, (20 * dp).toInt(), 0, (4 * dp).toInt())
+        })
+    }
+
+    /** Linha com título, explicação e interruptor. Tocar em qualquer parte da linha liga/desliga. */
+    private fun switchRow(
+        box: LinearLayout, title: Int, hint: Int, checked: Boolean, onChange: (Boolean, Switch) -> Unit,
+    ): Switch {
+        val sw = Switch(this).apply {
+            isChecked = checked
+            contentDescription = getString(title)
+        }
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            addView(TextView(this@SettingsActivity).apply {
+                setText(title)
+                setTextColor(getColor(R.color.fg))
+                textSize = 16f
+            })
+            addView(TextView(this@SettingsActivity).apply {
+                setText(hint)
+                setTextColor(getColor(R.color.muted))
+                textSize = 13f
+                setPadding(0, (3 * dp).toInt(), (12 * dp).toInt(), 0)
+            })
+        }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (12 * dp).toInt(), 0, (12 * dp).toInt())
+            isClickable = true
+            isFocusable = true
+            val ripple = android.util.TypedValue()
+            theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+            setBackgroundResource(ripple.resourceId)
+            addView(texts)
+            addView(sw)
+            setOnClickListener { sw.toggle() }
+        }
+        sw.setOnCheckedChangeListener { _, on -> onChange(on, sw) }
+        box.addView(row)
+        return sw
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
@@ -262,6 +361,8 @@ class SettingsActivity : Activity() {
             findViewById(R.id.seg_align), listOf(R.string.align_left, R.string.align_center),
             if (Prefs.centered(this)) 1 else 0,
         ) { Prefs.setCentered(this, it == 1) }
+
+        setupToggles()
 
         notifStatus = findViewById(R.id.notif_status)
         findViewById<View>(R.id.notif_row).setOnClickListener { openNotificationAccess() }
