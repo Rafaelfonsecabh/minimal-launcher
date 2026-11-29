@@ -36,4 +36,13 @@
     <string name="dots_service">Pontinhos de notificação</string>
     <string name="gestures_title">Gestos</string>
     <string name="gestures_hint">Deslize para a direita para abrir o telefone e para a esquerda para abrir a câmera. Comece o gesto longe da borda da tela, que o Android usa para “Voltar”.</string>
+    <string name="no_clock">Nenhum app de relógio encontrado</string>
+    <string name="no_calendar">Nenhum app de calendário encontrado</string>
+    <string name="add_photo">Adicionar</string>
+    <string name="photo_n">Foto %1$d</string>
+    <string name="photo_hint">Toque em + para usar uma foto sua. Toque e segure uma foto para removê-la.</string>
+    <string name="photo_adding">Adicionando foto…</string>
+    <string name="photo_error">Não deu para abrir essa imagem. Tente outra.</string>
+    <string name="photo_remove_question">Remover esta foto dos papéis de parede?</string>
+    <string name="photo_remove">Remover</string>
 </resources>

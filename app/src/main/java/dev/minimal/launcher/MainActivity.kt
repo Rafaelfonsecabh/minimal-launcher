@@ -2,7 +2,6 @@ package dev.minimal.launcher
 
 import android.app.Activity
 import android.app.ActivityOptions
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.graphics.Rect
@@ -11,8 +10,10 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.os.UserHandle
 import android.provider.AlarmClock
+import android.provider.CalendarContract
 import android.provider.MediaStore
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -25,6 +26,7 @@ import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.TextView
+import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import java.util.Locale
 import kotlin.math.abs
@@ -39,7 +41,7 @@ class MainActivity : Activity() {
     private lateinit var launcherApps: LauncherApps
     private lateinit var root: View
     private lateinit var slotsBox: LinearLayout
-    private var shownWallpaper: Wallpaper? = null
+    private var shownWallpaper: String? = null
     private lateinit var clock: TextClock
     private lateinit var date: TextClock
     private val density by lazy { resources.displayMetrics.density }
@@ -80,9 +82,9 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        val wallpaper = Prefs.wallpaper(this)
+        val wallpaper = Prefs.wallpaperId(this)
         if (wallpaper != shownWallpaper) {
-            root.background = WallpaperDrawable(wallpaper, resources.displayMetrics.density)
+            root.background = wallpaperDrawable(this, wallpaper)
             shownWallpaper = wallpaper
         }
         applyAppearance()
@@ -110,10 +112,8 @@ class MainActivity : Activity() {
         val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM")
         date.format12Hour = pattern
         date.format24Hour = pattern
-        clock.setOnClickListener { open(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }
-        date.setOnClickListener {
-            open(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR))
-        }
+        clock.setOnClickListener { openClock() }
+        date.setOnClickListener { openCalendar() }
     }
 
     /** Tamanho da hora e dos nomes, e alinhamento, conforme os ajustes. */
@@ -215,6 +215,28 @@ class MainActivity : Activity() {
         ActivityOptions.makeCustomAnimation(this, R.anim.slide_in_right, R.anim.slide_out_left),
     )
 
+    /** Alarmes; se o aparelho não atender, abre direto o app de relógio conhecido. */
+    private fun openClock() {
+        if (open(Intent(AlarmClock.ACTION_SHOW_ALARMS))) return
+        for (pkg in CLOCK_PACKAGES) {
+            val activity = launcherApps.getActivityList(pkg, Process.myUserHandle()).firstOrNull() ?: continue
+            try {
+                launcherApps.startMainActivity(activity.componentName, Process.myUserHandle(), null, null)
+                return
+            } catch (_: Exception) {
+            }
+        }
+        Toast.makeText(this, R.string.no_clock, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun openCalendar() {
+        if (open(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR))) return
+        val today = CalendarContract.CONTENT_URI.buildUpon().appendPath("time")
+            .appendPath(System.currentTimeMillis().toString()).build()
+        if (open(Intent(Intent.ACTION_VIEW, today))) return
+        Toast.makeText(this, R.string.no_calendar, Toast.LENGTH_SHORT).show()
+    }
+
     private fun pick(slot: Int) =
         startActivity(Intent(this, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_SLOT, slot))
 
@@ -228,13 +250,23 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun open(intent: Intent, options: ActivityOptions? = null) {
-        try {
-            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), options?.toBundle())
-        } catch (_: ActivityNotFoundException) {
-        }
+    /**
+     * Abre outro app. Nunca deixa o erro derrubar o launcher: se a tela inicial padrão
+     * fecha sozinha várias vezes, o Android a desativa e pergunta qual launcher usar.
+     */
+    private fun open(intent: Intent, options: ActivityOptions? = null): Boolean = try {
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), options?.toBundle())
+        true
+    } catch (_: Exception) {
+        false
     }
 }
+
+/** Apps de relógio mais comuns (Google, Samsung, Motorola/AOSP, Xiaomi, OnePlus, Oppo, Huawei). */
+private val CLOCK_PACKAGES = listOf(
+    "com.google.android.deskclock", "com.sec.android.app.clockpackage", "com.android.deskclock",
+    "com.oneplus.deskclock", "com.coloros.alarmclock", "com.huawei.deskclock",
+)
 
 private val CLOCK_SP = floatArrayOf(56f, 72f, 96f)
 private val DATE_SP = floatArrayOf(15f, 18f, 21f)

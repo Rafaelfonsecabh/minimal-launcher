@@ -24,8 +24,9 @@ object Prefs {
         for (i in 0 until MAX_SLOTS) remove("slot_$i")
     }.apply()
 
-    fun wallpaper(c: Context) = Wallpaper.fromId(sp(c).getString("wallpaper", null))
-    fun setWallpaper(c: Context, w: Wallpaper) = sp(c).edit().putString("wallpaper", w.id).apply()
+    /** Id do papel de parede: um dos embutidos ([Wallpaper.id]) ou uma foto ([CustomWallpapers]). */
+    fun wallpaperId(c: Context): String = sp(c).getString("wallpaper", null) ?: Wallpaper.PRETO.id
+    fun setWallpaperId(c: Context, id: String) = sp(c).edit().putString("wallpaper", id).apply()
 
     /** Tamanho da hora e dos nomes: 0 = pequeno, 1 = médio, 2 = grande. */
     fun clockSize(c: Context) = sp(c).getInt("clock_size", 1).coerceIn(0, 2)

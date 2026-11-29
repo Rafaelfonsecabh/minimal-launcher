@@ -78,6 +78,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginEnd="5dp"
+                    android:layout_marginBottom="24dp"
+                    android:text="@string/photo_hint" />
             </LinearLayout>
 
             <!-- Aba: tela inicial -->

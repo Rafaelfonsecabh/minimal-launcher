@@ -1,13 +1,16 @@
 package dev.minimal.launcher
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import android.provider.Settings
 import android.util.AttributeSet
 import android.view.Gravity
@@ -21,12 +24,19 @@ import android.widget.Toast
 /** Ajustes do launcher, em duas abas: papel de parede e tela inicial. */
 class SettingsActivity : Activity() {
 
+    private companion object {
+        const val REQUEST_IMAGE = 1
+    }
+
     private val dp by lazy { resources.displayMetrics.density }
     private lateinit var tabWall: TextView
     private lateinit var tabHome: TextView
     private lateinit var paneWall: View
     private lateinit var paneHome: View
-    private val tiles = mutableListOf<Pair<Wallpaper, FrameLayout>>()
+    private val tiles = mutableListOf<Pair<String, FrameLayout>>()
+
+    /** Um quadradinho da grade. id null = botão de adicionar foto. */
+    private class Tile(val id: String?, val label: String)
 
     private lateinit var notifStatus: TextView
 
@@ -76,16 +86,21 @@ class SettingsActivity : Activity() {
 
     private fun buildWallpaperGrid() {
         val grid = findViewById<LinearLayout>(R.id.wall_grid)
-        val screenWidth = resources.displayMetrics.widthPixels
-        val current = Prefs.wallpaper(this)
+        grid.removeAllViews()
+        tiles.clear()
+        val thumbWidth = resources.displayMetrics.widthPixels / 3
 
-        Wallpaper.entries.chunked(3).forEach { rowItems ->
+        val items = Wallpaper.entries.map { Tile(it.id, it.label) } +
+            CustomWallpapers.list(this).mapIndexed { i, id -> Tile(id, getString(R.string.photo_n, i + 1)) } +
+            Tile(null, getString(R.string.add_photo))
+
+        items.chunked(3).forEach { rowItems ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 setPadding(0, 0, 0, (16 * dp).toInt())
             }
             for (col in 0 until 3) {
-                val wallpaper = rowItems.getOrNull(col)
+                val item = rowItems.getOrNull(col)
                 val cell = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
@@ -93,51 +108,130 @@ class SettingsActivity : Activity() {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                         .apply { setMargins(m, 0, m, 0) }
                 }
-                if (wallpaper != null) {
-                    val frame = FrameLayout(this).apply {
-                        val pad = (3 * dp).toInt()
-                        setPadding(pad, pad, pad, pad)
-                    }
-                    val preview = AspectView(this).apply {
-                        background = WallpaperDrawable(wallpaper, dp, screenWidth)
-                        clipToOutline = true
-                        outlineProvider = object : ViewOutlineProvider() {
-                            override fun getOutline(view: View, outline: Outline) =
-                                outline.setRoundRect(0, 0, view.width, view.height, 12 * dp)
-                        }
-                    }
-                    frame.addView(preview)
-                    val label = TextView(this).apply {
-                        text = wallpaper.label
-                        setTextColor(getColor(R.color.fg))
+                if (item != null) {
+                    cell.addView(tileFrame(item, thumbWidth))
+                    cell.addView(TextView(this).apply {
+                        text = item.label
+                        setTextColor(getColor(if (item.id == null) R.color.muted else R.color.fg))
                         textSize = 13f
                         gravity = Gravity.CENTER
                         setPadding(0, (6 * dp).toInt(), 0, 0)
+                    })
+                    cell.contentDescription = item.label
+                    val id = item.id
+                    if (id == null) {
+                        cell.setOnClickListener { pickImage() }
+                    } else {
+                        cell.setOnClickListener {
+                            Prefs.setWallpaperId(this, id)
+                            markSelected(id)
+                        }
+                        if (CustomWallpapers.isCustom(id)) {
+                            cell.setOnLongClickListener { confirmRemove(id); true }
+                        }
                     }
-                    cell.addView(frame)
-                    cell.addView(label)
-                    cell.contentDescription = wallpaper.label
-                    cell.setOnClickListener {
-                        Prefs.setWallpaper(this, wallpaper)
-                        markSelected(wallpaper)
-                    }
-                    tiles += wallpaper to frame
                 }
                 row.addView(cell)
             }
             grid.addView(row)
         }
-        markSelected(current)
+        markSelected(Prefs.wallpaperId(this))
     }
 
-    private fun markSelected(selected: Wallpaper) {
-        for ((wallpaper, frame) in tiles) {
+    private fun tileFrame(item: Tile, thumbWidth: Int): FrameLayout {
+        val frame = FrameLayout(this).apply {
+            val pad = (3 * dp).toInt()
+            setPadding(pad, pad, pad, pad)
+        }
+        val preview = AspectView(this).apply {
+            background = if (item.id != null) {
+                wallpaperDrawable(this@SettingsActivity, item.id, thumbWidth)
+            } else {
+                GradientDrawable().apply {
+                    cornerRadius = 12 * dp
+                    setColor(getColor(R.color.panel))
+                    setStroke((1.5f * dp).toInt(), getColor(R.color.muted), 6 * dp, 5 * dp)
+                }
+            }
+            clipToOutline = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) =
+                    outline.setRoundRect(0, 0, view.width, view.height, 12 * dp)
+            }
+        }
+        frame.addView(preview)
+        if (item.id == null) {
+            frame.addView(TextView(this).apply {
+                text = getString(R.string.plus_sign)
+                textSize = 34f
+                setTextColor(getColor(R.color.muted))
+                gravity = Gravity.CENTER
+                typeface = android.graphics.Typeface.create("sans-serif-thin", android.graphics.Typeface.NORMAL)
+            }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        } else {
+            tiles += item.id to frame
+        }
+        return frame
+    }
+
+    private fun markSelected(selected: String) {
+        for ((id, frame) in tiles) {
             frame.background = GradientDrawable().apply {
                 cornerRadius = 15 * dp
-                setStroke((2 * dp).toInt(), if (wallpaper == selected) getColor(R.color.fg) else Color.TRANSPARENT)
+                setStroke((2 * dp).toInt(), if (id == selected) getColor(R.color.fg) else Color.TRANSPARENT)
             }
-            (frame.parent as View).isSelected = wallpaper == selected
+            (frame.parent as View).isSelected = id == selected
         }
+    }
+
+    /** Abre o seletor de fotos do Android. Não precisa de permissão de armazenamento. */
+    private fun pickImage() {
+        val intents = buildList {
+            if (Build.VERSION.SDK_INT >= 33) add(Intent(MediaStore.ACTION_PICK_IMAGES))
+            add(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"))
+            add(Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"))
+        }
+        for (intent in intents) {
+            try {
+                @Suppress("DEPRECATION")
+                startActivityForResult(intent, REQUEST_IMAGE)
+                return
+            } catch (_: Exception) {
+            }
+        }
+        Toast.makeText(this, R.string.photo_error, Toast.LENGTH_SHORT).show()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        if (requestCode != REQUEST_IMAGE || resultCode != RESULT_OK || uri == null) return
+        Toast.makeText(this, R.string.photo_adding, Toast.LENGTH_SHORT).show()
+        val app = applicationContext
+        Thread {
+            val id = CustomWallpapers.add(app, uri)
+            runOnUiThread {
+                if (id == null) {
+                    Toast.makeText(app, R.string.photo_error, Toast.LENGTH_LONG).show()
+                } else {
+                    Prefs.setWallpaperId(app, id)
+                    if (!isDestroyed) buildWallpaperGrid()
+                }
+            }
+        }.start()
+    }
+
+    private fun confirmRemove(id: String) {
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setMessage(R.string.photo_remove_question)
+            .setPositiveButton(R.string.photo_remove) { _, _ ->
+                CustomWallpapers.delete(this, id)
+                buildWallpaperGrid()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     // ---------- Tela inicial ----------
@@ -180,7 +274,10 @@ class SettingsActivity : Activity() {
             try {
                 startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
             } catch (_: Exception) {
-                startActivity(Intent(Settings.ACTION_SETTINGS))
+                try {
+                    startActivity(Intent(Settings.ACTION_SETTINGS))
+                } catch (_: Exception) {
+                }
             }
         }
     }

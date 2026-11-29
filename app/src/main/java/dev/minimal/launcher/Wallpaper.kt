@@ -1,6 +1,8 @@
 package dev.minimal.launcher
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
@@ -11,9 +13,12 @@ import android.graphics.PixelFormat
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.Matrix
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import kotlin.math.PI
 import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.round
 import kotlin.math.sin
 import kotlin.random.Random
@@ -77,14 +82,7 @@ private object WallpaperPainter {
             Wallpaper.ESPACO -> space(cv, w, h, dp, r, p)
             Wallpaper.OCEANO -> ocean(cv, w, h, dp, p)
         }
-        // Escurece o topo e a base para o texto continuar legível.
-        p.reset()
-        p.shader = LinearGradient(
-            0f, 0f, 0f, h,
-            intArrayOf(Color.argb(115, 0, 0, 0), Color.argb(26, 0, 0, 0), Color.argb(26, 0, 0, 0), Color.argb(90, 0, 0, 0)),
-            floatArrayOf(0f, 0.35f, 0.65f, 1f), Shader.TileMode.CLAMP,
-        )
-        cv.drawRect(0f, 0f, w, h, p)
+        drawScrim(cv, 0f, 0f, w, h)
     }
 
     private fun nature(cv: Canvas, w: Float, h: Float, r: Random, p: Paint) {
@@ -221,4 +219,62 @@ private object WallpaperPainter {
         (Color.green(a) + (Color.green(b) - Color.green(a)) * t).toInt(),
         (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t).toInt(),
     )
+}
+
+/** Escurece o topo e a base para o texto continuar legível sobre qualquer fundo. */
+internal fun drawScrim(cv: Canvas, left: Float, top: Float, w: Float, h: Float) {
+    val p = Paint()
+    p.shader = LinearGradient(
+        0f, top, 0f, top + h,
+        intArrayOf(Color.argb(115, 0, 0, 0), Color.argb(26, 0, 0, 0), Color.argb(26, 0, 0, 0), Color.argb(90, 0, 0, 0)),
+        floatArrayOf(0f, 0.35f, 0.65f, 1f), Shader.TileMode.CLAMP,
+    )
+    cv.drawRect(left, top, left + w, top + h, p)
+}
+
+/** Foto do usuário cortada para preencher a tela (center crop), com o mesmo escurecimento. */
+class PhotoDrawable(private val bitmap: Bitmap) : Drawable() {
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val matrix = Matrix()
+
+    override fun onBoundsChange(bounds: Rect) {
+        val scale = max(bounds.width() / bitmap.width.toFloat(), bounds.height() / bitmap.height.toFloat())
+        matrix.setScale(scale, scale)
+        matrix.postTranslate(
+            bounds.left + (bounds.width() - bitmap.width * scale) / 2,
+            bounds.top + (bounds.height() - bitmap.height * scale) / 2,
+        )
+    }
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        canvas.save()
+        canvas.clipRect(b)
+        canvas.drawBitmap(bitmap, matrix, paint)
+        canvas.restore()
+        drawScrim(canvas, b.left.toFloat(), b.top.toFloat(), b.width().toFloat(), b.height().toFloat())
+    }
+
+    override fun setAlpha(alpha: Int) {}
+    override fun setColorFilter(colorFilter: ColorFilter?) {}
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.OPAQUE
+}
+
+/**
+ * Drawable do papel de parede com este [id]. [thumbWidth] pede uma versão pequena (miniatura).
+ * Se a foto não existir mais, volta para o preto.
+ */
+fun wallpaperDrawable(context: Context, id: String, thumbWidth: Int? = null): Drawable {
+    CustomWallpapers.fileFor(context, id)?.let { file ->
+        val bitmap = if (thumbWidth != null) {
+            CustomWallpapers.decodeThumb(file, thumbWidth)
+        } else {
+            BitmapFactory.decodeFile(file.path)
+        }
+        if (bitmap != null) return PhotoDrawable(bitmap)
+    }
+    val density = context.resources.displayMetrics.density
+    val reference = if (thumbWidth != null) context.resources.displayMetrics.widthPixels else null
+    return WallpaperDrawable(Wallpaper.fromId(id), density, reference)
 }
